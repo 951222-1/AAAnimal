@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyLandmarks, PoseStabilizer } from '../src/pose.js';
+import { classifyLandmarks, PoseStabilizer, PostureTracker } from '../src/pose.js';
 
 function makePose({ hipY = .48, kneeY = .62, leftAnkleY = .92, rightAnkleY = .92, armsUp = false } = {}) {
   const lm = Array.from({ length: 33 }, () => ({ x: .5, y: .5, visibility: 1 }));
@@ -23,8 +23,8 @@ test('standing pose distinguishes 4, 1, and 2 represented feet', () => {
   assert.equal(classifyLandmarks(makePose()), 2);
 });
 
-test('missing key landmarks are not scored as a pose', () => {
-  const lm = makePose(); lm[27].visibility = .1;
+test('missing landmarks used by the requested pose are not scored', () => {
+  const lm = makePose(); lm[15].visibility = .1;
   assert.equal(classifyLandmarks(lm), null);
 });
 
@@ -41,4 +41,38 @@ test('stabilizer emits a pose only after the hold threshold and once per pose', 
   assert.equal(tracker.update(2, 900), null);
   assert.equal(tracker.update(4, 920), null);
   assert.equal(tracker.update(4, 1320), 4);
+});
+
+test('pose stabilizer tolerates a brief visual dropout while holding a pose', () => {
+  const tracker = new PoseStabilizer(400, 150);
+  assert.equal(tracker.update(2, 0), null);
+  assert.equal(tracker.update(null, 100), null);
+  assert.equal(tracker.update(2, 399), null);
+  assert.equal(tracker.update(2, 400), 2);
+});
+
+test('posture tracker keeps the seated state through a broad middle band', () => {
+  const tracker = new PostureTracker();
+  assert.equal(tracker.update(makePose({ hipY: .62, kneeY: .62 }), 0), 'sitting');
+  assert.equal(tracker.update(makePose({ hipY: .58, kneeY: .62 }), 100), 'sitting');
+  assert.equal(tracker.update(makePose({ hipY: .50, kneeY: .62 }), 200), 'standing');
+});
+
+test('first ambiguous posture defaults to seated, matching the game start position', () => {
+  const tracker = new PostureTracker();
+  assert.equal(tracker.update(makePose({ hipY: .58, kneeY: .62 }), 0), 'sitting');
+});
+
+test('brief landmark dropout preserves posture, then expires to transition', () => {
+  const tracker = new PostureTracker();
+  assert.equal(tracker.update(makePose({ hipY: .62, kneeY: .62 }), 0), 'sitting');
+  const missing = makePose(); missing.forEach(point => { point.visibility = 0; });
+  assert.equal(tracker.update(missing, 100), 'sitting');
+  assert.equal(tracker.update(missing, 300), 'transition');
+});
+
+test('sitting score does not require wrists or ankles to be visible', () => {
+  const lm = makePose({ hipY: .62, kneeY: .62 });
+  for (const i of [15, 16, 27, 28]) lm[i].visibility = 0;
+  assert.equal(classifyLandmarks(lm, { posture: 'sitting' }), 0);
 });
