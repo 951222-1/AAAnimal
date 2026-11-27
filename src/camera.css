@@ -94,6 +94,27 @@
   border-color: #668948;
 }
 
+.camera-window {
+  position: relative;
+}
+
+.camera-window video,
+.camera-window canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.camera-window video {
+  object-fit: contain;
+  background: #25332d;
+}
+
+.camera-window canvas {
+  pointer-events: none;
+}
+
 @media (max-width: 760px) {
   #app.camera-on .camera-card.camera-controls-active {
     width: min(96%, 520px);
