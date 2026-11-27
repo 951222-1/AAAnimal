@@ -1,0 +1,100 @@
+.fullscreen-toggle {
+  min-height: 44px;
+  border: 1px solid #9cb18b;
+  border-radius: 14px;
+  padding: 9px 14px;
+  background: #edf4e5;
+  color: #405b32;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.fullscreen-toggle:hover {
+  background: #e2edd7;
+}
+
+#app:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  min-height: 100vh;
+  overflow: auto;
+  background: #f7f8f1;
+}
+
+.countdown-page {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: calc(100vh - 82px);
+  padding: 24px;
+}
+
+.countdown-card {
+  width: min(520px, 100%);
+  padding: 38px 32px;
+  border: 1px solid #e8eadf;
+  border-radius: 30px;
+  background: #fff;
+  box-shadow: 0 15px 45px #34452b12;
+  text-align: center;
+}
+
+.countdown-card strong {
+  display: block;
+  color: #5a803b;
+  font-size: clamp(96px, 22vw, 168px);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.countdown-card h1 {
+  margin: 8px 0 12px;
+  font-size: 28px;
+}
+
+.countdown-card p {
+  margin: 8px 0;
+  color: #637168;
+}
+
+.countdown-card .fullscreen-notice {
+  min-height: 1.5em;
+  color: #8a531c;
+  font-size: 14px;
+}
+
+@media (max-width: 600px) {
+  .top {
+    height: auto;
+    min-height: 70px;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 12px;
+  }
+
+  .top .brand {
+    min-width: 0;
+    flex: 1 1 130px;
+  }
+
+  .fullscreen-toggle {
+    min-height: 42px;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  .countdown-page {
+    min-height: calc(100vh - 70px);
+    padding: 16px;
+  }
+
+  .countdown-card {
+    padding: 30px 20px;
+  }
+
+  .countdown-card h1 {
+    font-size: 23px;
+  }
+}
