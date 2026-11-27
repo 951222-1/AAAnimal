@@ -1,10 +1,12 @@
 import './style.css';
+import './camera.css';
 import { MODES, POSE_NAMES, POSE_EMOJI, ANIMALS, nextTarget, makeMathQuestion, calculateCoopTotal } from './game.js';
 import { classifyLandmarks, PoseStabilizer, PostureTracker } from './pose.js';
+import { drawPoseSkeleton } from './skeleton.js';
 import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision';
 
 const root = document.querySelector('#app');
-let state = { screen: 'home', mode: 'training', score: 0, done: 0, target: 0, previous: null, left: 0, right: 0, correct: false, remaining: 0, questionLeft: 0, bestBalance: 0, standUps: 0, lastPose: 0, startedAt: 0, answer: null, questionCount: 0, timer: null, feedback: '', stream: null, poseLandmarker: null, cameraActive: false, cameraLoading: false, cameraError: '', simulation: false, stabilizers: [new PoseStabilizer(400), new PoseStabilizer(400)], coopStabilizer: new PoseStabilizer(500), postureTrackers: [new PostureTracker(), new PostureTracker()], lastVideoTime: -1, balanceSince: null, coopSeen: [false, false] };
+let state = { screen: 'home', mode: 'training', score: 0, done: 0, target: 0, previous: null, left: 0, right: 0, correct: false, remaining: 0, questionLeft: 0, bestBalance: 0, standUps: 0, lastPose: 0, startedAt: 0, answer: null, questionCount: 0, timer: null, feedback: '', stream: null, poseLandmarker: null, cameraActive: false, cameraLoading: false, cameraError: '', simulation: false, showSkeleton: true, lastLandmarks: [], stabilizers: [new PoseStabilizer(400), new PoseStabilizer(400)], coopStabilizer: new PoseStabilizer(500), postureTrackers: [new PostureTracker(), new PostureTracker()], lastVideoTime: -1, balanceSince: null, coopSeen: [false, false] };
 const choices = [0, 1, 2, 4];
 function chooseMode(mode) { state = { ...state, screen: 'rules', mode, score: 0, done: 0, previous: null, left: 0, right: 0, correct: false, bestBalance: 0, standUps: 0, questionCount: 0 }; render(); }
 function startGame() {
@@ -28,13 +30,34 @@ function attachCameraVideo() {
   const video = root.querySelector('#camera-video');
   if (video && state.stream && video.srcObject !== state.stream) { video.srcObject = state.stream; video.play().catch(() => {}); }
 }
+function renderSkeletonOverlay(landmarks, video) {
+  const canvas = root.querySelector('#skeleton-canvas');
+  if (!canvas) return;
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const dpr = window.devicePixelRatio || 1;
+  const pixelWidth = Math.round(rect.width * dpr);
+  const pixelHeight = Math.round(rect.height * dpr);
+  if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+    canvas.width = pixelWidth; canvas.height = pixelHeight;
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, rect.width, rect.height);
+  if (!state.showSkeleton || !video?.videoWidth || !video?.videoHeight) return;
+  for (const poseLandmarks of landmarks || []) {
+    drawPoseSkeleton(ctx, poseLandmarks, rect.width, rect.height, video.videoWidth, video.videoHeight);
+  }
+}
 function detectLoop() {
   if (state.screen !== 'play' || !state.cameraActive || !state.poseLandmarker) return;
   const video = root.querySelector('#camera-video');
   if (video?.readyState >= 2 && video.currentTime !== state.lastVideoTime) {
     state.lastVideoTime = video.currentTime;
     const result = state.poseLandmarker.detectForVideo(video, performance.now());
-    const poses = (result.landmarks || []).map(lm => ({ lm, center: (lm[23]?.x + lm[24]?.x) / 2 })).sort((a,b) => a.center - b.center);
+    state.lastLandmarks = result.landmarks || [];
+    renderSkeletonOverlay(state.lastLandmarks, video);
+    const poses = state.lastLandmarks.map(lm => ({ lm, center: (lm[23]?.x + lm[24]?.x) / 2 })).sort((a,b) => a.center - b.center);
     if (poses.length) {
       const now = performance.now();
       const selectedPoses = poses.slice(0, 2);
@@ -127,6 +150,7 @@ function pose(player, value) {
 function win(message, points) { state.correct = true; state.done++; state.score += points; state.feedback = message; if (state.target === 1) state.bestBalance = Math.max(state.bestBalance, 0.4); setTimeout(() => { if (state.screen !== 'play') return; const cfg = MODES[state.mode]; if (cfg.total && (Date.now() - state.startedAt) / 1000 >= cfg.total) return finish(); nextQuestion(); render(); }, 700); }
 function back() { clearInterval(state.timer); stopCamera(); state.screen = 'home'; render(); }
 function render() {
+  root.classList.toggle('camera-on', state.screen === 'play' && state.cameraActive);
   const cfg = MODES[state.mode];
   if (state.screen === 'home') {
     root.innerHTML = `<header class="top"><div class="brand"><span class="brand-icon">🐾</span><div><b>動物幾隻腳</b><small>一起動一動，開心練體力</small></div></div><span class="pill">體感訓練版</span></header><main class="home"><section class="hero"><div class="hero-copy"><span class="eyebrow">看題目・做動作・一起玩</span><h1>動物有幾隻腳？<br><em>換你來比一比！</em></h1><p>坐下、站起來，或舉起雙手，用身體猜猜動物的腳數。</p><div class="hero-tags"><span>🪑 坐好</span><span>🦩 單腳</span><span>🐧 站好</span><span>🙌 舉高手</span></div></div><div class="hero-art" aria-hidden="true"><span>🐘</span><span>🐧</span><span>🦩</span><i>🐟</i></div></section><h2 class="section-title">選擇遊戲模式 <small>選好後可看玩法說明</small></h2><section class="mode-grid">${[['training','🌿','自在訓練','不限時間・熟悉動作'],['simple','☀️','簡單挑戰','40 秒・坐下與站立'],['normal','⭐','一般挑戰','30 秒・加入單腳平衡'],['hard','🧠','困難挑戰','30 秒・動作加簡易算術'],['duel','🏁','雙人搶快 PK','兩位玩家輪流搶答'],['coop','🤝','雙人合作湊腳數','一起合作湊到 8 隻腳']].map(([id,icon,title,desc])=>`<button class="mode-card" data-mode="${id}"><span class="mode-icon">${icon}</span><b>${title}</b><small>${desc}</small><span class="card-arrow">開始了解　›</span></button>`).join('')}</section><aside class="safety">💛 <b>安全小提醒</b>　請在穩固椅子旁遊玩；單腳動作可扶著椅背。今天以舒服、安全為主。</aside></main><footer>鏡頭辨識支援單人及雙人模式；也可以使用按鈕模擬動作。</footer>`;
@@ -141,13 +165,16 @@ function render() {
     const cooperation = cfg.coop; const prompt = state.answer ? state.answer.text : `${ANIMALS[state.target]?.[0] ?? '🐙'} 有幾隻腳？`;
     const timerText = cfg.total ? `${Math.ceil(state.remaining)} 秒` : cfg.duel ? `第 ${Math.min(state.questionCount,8)} 題` : '慢慢來';
     const sim = (player='left') => `<div class="sim-player"><b>${player==='left'?'左邊玩家':'右邊玩家'}</b><div class="pose-buttons">${choices.map(n=>`<button class="pose-button ${((player==='left'?state.left:state.right)===n)?'selected':''}" data-player="${player}" data-pose="${n}"><span>${POSE_EMOJI[n]}</span><small>${POSE_NAMES[n]}</small></button>`).join('')}</div></div>`;
-    const cameraPanel = `<section class="camera-card"><div class="camera-window">${state.cameraActive ? '<video id="camera-video" autoplay playsinline muted></video>' : `<div class="camera-placeholder">${state.cameraLoading ? '⏳' : '📷'}<b>${state.cameraLoading ? '正在準備鏡頭…' : '鏡頭姿勢辨識'}</b></div>`}</div><div class="camera-tools"><button class="camera-button" id="enable-camera" ${state.cameraActive || state.cameraLoading ? 'disabled' : ''}>${state.cameraActive ? '鏡頭已啟用' : state.cameraLoading ? '載入中…' : '📷 開啟鏡頭'}</button><span id="pose-status">${state.cameraError || (state.cameraActive ? '請在鏡頭中入鏡；坐站判定較寬鬆，站起時可扶椅' : '坐穩或站穩後維持 0.4 秒即可；不必完全挺直')}</span><button class="soft-button" id="toggle-sim">${state.simulation ? '關閉按鈕試玩' : '沒有鏡頭？按鈕試玩'}</button></div></section>`;
+    const cameraLayer = state.cameraActive ? `<div class="camera-backdrop"><video id="camera-video" autoplay playsinline muted></video><canvas id="skeleton-canvas" aria-hidden="true"></canvas></div>` : '';
+    const cameraPanel = `<section class="camera-card ${state.cameraActive ? 'camera-controls-active' : ''}">${state.cameraActive ? '' : `<div class="camera-window"><div class="camera-placeholder">${state.cameraLoading ? '⏳' : '📷'}<b>${state.cameraLoading ? '正在準備鏡頭…' : '鏡頭姿勢辨識'}</b></div></div>`}<div class="camera-tools"><button class="camera-button" id="enable-camera" ${state.cameraActive || state.cameraLoading ? 'disabled' : ''}>${state.cameraActive ? '鏡頭已啟用' : state.cameraLoading ? '載入中…' : '📷 開啟鏡頭'}</button><button class="skeleton-toggle" id="skeleton-toggle" aria-pressed="${state.showSkeleton}">骨架：${state.showSkeleton ? '顯示' : '隱藏'}</button><span id="pose-status">${state.cameraError || (state.cameraActive ? '請在鏡頭中入鏡；坐站判定較寬鬆，站起時可扶椅' : '坐穩或站穩後維持 0.4 秒即可；不必完全挺直')}</span>${!state.cameraActive ? `<button class="soft-button" id="toggle-sim">${state.simulation ? '關閉按鈕試玩' : '沒有鏡頭？按鈕試玩'}</button>` : ''}</div></section>`;
     const simControls = (state.simulation || !state.cameraActive) ? (state.mode === 'duel' ? `<div class="players-grid">${sim('left')}${sim('right')}</div>` : cooperation ? `<div class="players-grid">${sim('left')}${sim('right')}</div>` : `<section class="sim-player single"><b>選一個動作模擬作答</b><div class="pose-buttons">${choices.map(n=>`<button class="pose-button ${state.left===n?'selected':''}" data-player="left" data-pose="${n}"><span>${POSE_EMOJI[n]}</span><small>${POSE_NAMES[n]}</small></button>`).join('')}</div></section>`) : '';
-    root.innerHTML = `<header class="top"><button class="text-button" id="exit">‹ 離開</button><div class="brand"><span class="brand-icon">🐾</span><div><b>${cfg.title}</b><small class="question-count">第 ${state.questionCount} 題</small></div></div><span class="pill timer">⏱ ${timerText}</span></header><main class="play-page"><section class="play-stats"><span>⭐ 得分　<strong>${state.score}</strong></span><span>✅ 答對　<strong>${state.done}</strong></span>${cfg.perQuestion?`<span>本題　<strong>${Math.ceil(state.questionLeft)} 秒</strong></span>`:''}</section><section class="question-card"><div class="animal">${ANIMALS[state.target]?.[0] ?? '🐙'}</div><div class="question-text"><span class="eyebrow">請做出對應動作</span><h1>${prompt}</h1><p>${cooperation ? '兩位玩家合計要剛好湊到：' : '題目腳數'} <b class="target-number">${state.target} 隻腳</b></p></div><div class="hold-badge">${state.correct?'完成！':'鏡頭辨識穩定維持 0.4 秒即可判定'}</div></section>${cameraPanel}${cooperation?`<div class="coop-score"><span>左玩家 <b>${state.left}</b></span><strong>＋</strong><span>右玩家 <b>${state.right}</b></span><strong>＝</strong><span>合計 <b>${calculateCoopTotal(state.left,state.right)}</b></span></div>`:''}${simControls}<div class="feedback ${state.correct?'good':''}">${state.feedback || '準備好就選擇一個動作吧！'}</div><div class="play-controls"><button class="soft-button" id="skip">⏭ 跳過這題</button><button class="soft-button" id="finish">結束遊戲</button></div></main>`;
+    root.innerHTML = `<header class="top"><button class="text-button" id="exit">‹ 離開</button><div class="brand"><span class="brand-icon">🐾</span><div><b>${cfg.title}</b><small class="question-count">第 ${state.questionCount} 題</small></div></div><span class="pill timer">⏱ ${timerText}</span></header>${cameraLayer}<main class="play-page"><section class="play-stats"><span>⭐ 得分　<strong>${state.score}</strong></span><span>✅ 答對　<strong>${state.done}</strong></span>${cfg.perQuestion?`<span>本題　<strong>${Math.ceil(state.questionLeft)} 秒</strong></span>`:''}</section><section class="question-card"><div class="animal">${ANIMALS[state.target]?.[0] ?? '🐙'}</div><div class="question-text"><span class="eyebrow">請做出對應動作</span><h1>${prompt}</h1><p>${cooperation ? '兩位玩家合計要剛好湊到：' : '題目腳數'} <b class="target-number">${state.target} 隻腳</b></p></div><div class="hold-badge">${state.correct?'完成！':'鏡頭辨識穩定維持 0.4 秒即可判定'}</div></section>${cameraPanel}${cooperation?`<div class="coop-score"><span>左玩家 <b>${state.left}</b></span><strong>＋</strong><span>右玩家 <b>${state.right}</b></span><strong>＝</strong><span>合計 <b>${calculateCoopTotal(state.left,state.right)}</b></span></div>`:''}${simControls}<div class="feedback ${state.correct?'good':''}">${state.feedback || '準備好就選擇一個動作吧！'}</div><div class="play-controls"><button class="soft-button" id="skip">⏭ 跳過這題</button><button class="soft-button" id="finish">結束遊戲</button></div></main>`;
     root.querySelector('#exit').onclick = back; root.querySelector('#skip').onclick = () => { nextQuestion(); render(); }; root.querySelector('#finish').onclick = finish;
-    root.querySelector('#enable-camera').onclick = enableCamera; root.querySelector('#toggle-sim').onclick = () => { state.simulation = !state.simulation; render(); };
+    root.querySelector('#enable-camera').onclick = enableCamera;
+    const simulatorToggle = root.querySelector('#toggle-sim'); if (simulatorToggle) simulatorToggle.onclick = () => { state.simulation = !state.simulation; render(); };
+    root.querySelector('#skeleton-toggle').onclick = () => { state.showSkeleton = !state.showSkeleton; render(); renderSkeletonOverlay(state.lastLandmarks, root.querySelector('#camera-video')); };
     root.querySelectorAll('[data-pose]').forEach(el=>el.onclick=()=>pose(el.dataset.player,Number(el.dataset.pose)));
-    attachCameraVideo(); return;
+    attachCameraVideo(); renderSkeletonOverlay(state.lastLandmarks, root.querySelector('#camera-video')); return;
   }
   root.innerHTML = `<header class="top"><div class="brand"><span class="brand-icon">🐾</span><div><b>動物幾隻腳</b><small>遊戲結算</small></div></div></header><main class="result-page"><div class="result-card"><span class="big-icon">🎉</span><span class="eyebrow">${cfg.title}完成</span><h1>太棒了，今天動得很好！</h1><div class="result-stats"><div><b>${state.score}</b><small>總得分</small></div><div><b>${state.done}</b><small>完成題數</small></div><div><b>${state.standUps}</b><small>起站次數</small></div><div><b>${state.bestBalance.toFixed(1)} 秒</b><small>最佳平衡</small></div></div><p class="encourage">${state.standUps ? `太棒了！今天幫自己完成了 ${state.standUps} 次起立練習！` : '每一次嘗試都是很棒的練習！'}</p><button class="primary-button" id="again">再玩一次</button><button class="soft-button" id="home">回到模式選擇</button></div></main>`;
   root.querySelector('#again').onclick=startGame; root.querySelector('#home').onclick=back;

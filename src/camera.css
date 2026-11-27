@@ -1,0 +1,110 @@
+.camera-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: #17221f;
+  pointer-events: none;
+}
+
+.camera-backdrop video,
+.camera-backdrop canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.camera-backdrop video {
+  z-index: 0;
+  object-fit: contain;
+  background: #17221f;
+}
+
+.camera-backdrop canvas {
+  z-index: 1;
+  pointer-events: none;
+}
+
+#app.camera-on {
+  isolation: isolate;
+}
+
+#app.camera-on > .top {
+  position: relative;
+  z-index: 4;
+  background: rgba(255, 255, 255, .62);
+  backdrop-filter: none;
+}
+
+#app.camera-on > .play-page {
+  position: relative;
+  z-index: 2;
+  background: transparent;
+}
+
+#app.camera-on .play-stats span,
+#app.camera-on .question-card,
+#app.camera-on .sim-player,
+#app.camera-on .coop-score span,
+#app.camera-on .feedback,
+#app.camera-on .play-controls .soft-button,
+#app.camera-on .camera-card {
+  background-color: rgba(255, 255, 255, .55);
+  border-color: rgba(224, 232, 218, .78);
+  backdrop-filter: none;
+}
+
+#app.camera-on .camera-card.camera-controls-active {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 12px auto;
+  padding: 9px 14px;
+}
+
+#app.camera-on .camera-tools {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+#app.camera-on .camera-tools #pose-status {
+  min-height: 0;
+  color: #26352f;
+  font-weight: 700;
+}
+
+.skeleton-toggle {
+  border: 1px solid #8ca77a;
+  border-radius: 12px;
+  padding: 9px 13px;
+  background: rgba(255, 255, 255, .78);
+  color: #38562c;
+  font-weight: 800;
+}
+
+.skeleton-toggle[aria-pressed="true"] {
+  background: #e4f2d9;
+  border-color: #668948;
+}
+
+@media (max-width: 760px) {
+  #app.camera-on .camera-card.camera-controls-active {
+    width: min(96%, 520px);
+    padding: 8px 10px;
+  }
+
+  #app.camera-on .camera-tools {
+    gap: 6px;
+  }
+
+  #app.camera-on .camera-tools #pose-status {
+    font-size: 12px;
+  }
+}
