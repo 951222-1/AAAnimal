@@ -1,0 +1,240 @@
+/* Dedicated portrait-first layout. Game logic remains shared with index.html. */
+#app.mobile-layout .top {
+  height: auto;
+  min-height: 64px;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 14px;
+}
+
+#app.mobile-layout .home {
+  width: 100%;
+  margin: 12px auto 24px;
+  padding: 0 12px;
+}
+
+#app.mobile-layout .hero {
+  min-height: 0;
+  padding: 22px 20px;
+  border-radius: 22px;
+}
+
+#app.mobile-layout .hero h1 {
+  font-size: clamp(27px, 7vw, 36px);
+}
+
+#app.mobile-layout .hero p {
+  max-width: 34ch;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+#app.mobile-layout .hero-art {
+  display: none;
+}
+
+#app.mobile-layout .hero-tags {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 18px;
+}
+
+#app.mobile-layout .hero-tags span {
+  text-align: center;
+  padding: 10px 8px;
+}
+
+#app.mobile-layout .section-title {
+  display: block;
+  margin: 22px 2px 12px;
+  font-size: 20px;
+}
+
+#app.mobile-layout .section-title small {
+  display: block;
+  margin-top: 3px;
+}
+
+#app.mobile-layout .mode-grid {
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+#app.mobile-layout .mode-card {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  gap: 3px 10px;
+  min-height: 92px;
+  padding: 14px 16px;
+  border-radius: 18px;
+}
+
+#app.mobile-layout .mode-icon {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  margin: 0;
+  font-size: 30px;
+}
+
+#app.mobile-layout .mode-card b {
+  grid-column: 2;
+  grid-row: 1;
+  font-size: 17px;
+}
+
+#app.mobile-layout .mode-card small {
+  grid-column: 2;
+  grid-row: 2;
+  margin-top: 0;
+  font-size: 13px;
+}
+
+#app.mobile-layout .card-arrow {
+  grid-column: 3;
+  grid-row: 1 / 3;
+  margin: 0;
+  padding: 0;
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+#app.mobile-layout .safety {
+  margin-top: 16px;
+  padding: 13px 14px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+#app.mobile-layout .play-page {
+  width: 100%;
+  margin: 10px auto 18px;
+  padding: 0 10px;
+}
+
+#app.mobile-layout .play-stats {
+  gap: 6px;
+}
+
+#app.mobile-layout .play-stats span {
+  flex: 1 1 auto;
+  padding: 8px 9px;
+  text-align: center;
+  font-size: 13px;
+}
+
+#app.mobile-layout .question-card {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 10px;
+  margin: 10px 0;
+  padding: 13px;
+  border-radius: 20px;
+}
+
+#app.mobile-layout .animal {
+  width: 76px;
+  height: 76px;
+  border-radius: 17px;
+  font-size: 48px;
+}
+
+#app.mobile-layout .question-text h1 {
+  font-size: 22px;
+  line-height: 1.35;
+}
+
+#app.mobile-layout .question-text p {
+  font-size: 14px;
+}
+
+#app.mobile-layout .hold-badge {
+  display: none;
+}
+
+#app.mobile-layout .camera-card {
+  grid-template-columns: 1fr;
+  gap: 9px;
+  margin: 10px 0;
+  padding: 10px;
+  border-radius: 18px;
+}
+
+#app.mobile-layout .camera-window {
+  width: 100%;
+  min-height: 0;
+  max-height: 28vh;
+  aspect-ratio: 16 / 9;
+  border-radius: 13px;
+}
+
+#app.mobile-layout .camera-tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 8px;
+}
+
+#app.mobile-layout .camera-tools button {
+  width: 100%;
+  min-height: 48px;
+}
+
+#app.mobile-layout .camera-tools #pose-status {
+  grid-column: 1 / -1;
+  min-height: 0;
+  text-align: center;
+  font-size: 13px;
+}
+
+#app.mobile-layout .skeleton-toggle {
+  width: 100%;
+}
+
+#app.mobile-layout .players-grid {
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+#app.mobile-layout .pose-buttons {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+#app.mobile-layout .pose-button {
+  min-height: 84px;
+  touch-action: manipulation;
+}
+
+#app.mobile-layout .coop-score {
+  flex-wrap: wrap;
+  gap: 7px;
+  font-size: 14px;
+}
+
+#app.mobile-layout .result-stats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+#app.mobile-layout .rules-card,
+#app.mobile-layout .result-card {
+  padding: 22px 16px;
+  border-radius: 22px;
+}
+
+#app.mobile-layout .pose-guide {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 600px) and (max-width: 900px) {
+  #app.mobile-layout .home,
+  #app.mobile-layout .play-page {
+    width: min(720px, 96%);
+  }
+
+  #app.mobile-layout .camera-window {
+    aspect-ratio: 4 / 3;
+  }
+}

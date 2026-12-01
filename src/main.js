@@ -1,6 +1,7 @@
 import './style.css';
 import './camera.css';
 import './fullscreen.css';
+import './mobile.css';
 import { MODES, POSE_NAMES, POSE_EMOJI, ANIMALS, nextTarget, makeMathQuestion, calculateCoopTotal } from './game.js';
 import { classifyLandmarks, PoseStabilizer, PostureTracker } from './pose.js';
 import { drawPoseSkeleton } from './skeleton.js';
@@ -8,6 +9,7 @@ import { countdownSequence, fullscreenButtonLabel } from './fullscreen.js';
 import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision';
 
 const root = document.querySelector('#app');
+const isMobileLayout = document.body.dataset.layout === 'mobile';
 let state = { screen: 'home', mode: 'training', score: 0, done: 0, target: 0, previous: null, left: 0, right: 0, correct: false, remaining: 0, questionLeft: 0, bestBalance: 0, standUps: 0, lastPose: 0, startedAt: 0, answer: null, questionCount: 0, timer: null, countdownTimer: null, countdownValues: [], countdown: 0, fullscreenActive: false, fullscreenNotice: '', feedback: '', stream: null, poseLandmarker: null, cameraActive: false, cameraLoading: false, cameraError: '', simulation: false, showSkeleton: true, lastLandmarks: [], stabilizers: [new PoseStabilizer(400), new PoseStabilizer(400)], coopStabilizer: new PoseStabilizer(500), postureTrackers: [new PostureTracker(), new PostureTracker()], lastVideoTime: -1, balanceSince: null, coopSeen: [false, false] };
 const choices = [0, 1, 2, 4];
 root.addEventListener('click', event => {
@@ -17,6 +19,11 @@ document.addEventListener('fullscreenchange', refreshFullscreenButtons);
 function chooseMode(mode) { state = { ...state, screen: 'rules', mode, score: 0, done: 0, previous: null, left: 0, right: 0, correct: false, bestBalance: 0, standUps: 0, questionCount: 0 }; render(); }
 function fullscreenButtonMarkup() {
   return `<button type="button" class="fullscreen-toggle" data-fullscreen-toggle aria-pressed="${state.fullscreenActive}" aria-label="${fullscreenButtonLabel(state.fullscreenActive)}">${fullscreenButtonLabel(state.fullscreenActive)}</button>`;
+}
+function layoutSwitchMarkup() {
+  return isMobileLayout
+    ? '<a class="layout-switch" href="./index.html">電腦版</a>'
+    : '<a class="layout-switch" href="./mobile.html">手機版</a>';
 }
 function refreshFullscreenButtons() {
   state.fullscreenActive = document.fullscreenElement === root;
@@ -215,9 +222,10 @@ function pose(player, value) {
 function win(message, points) { state.correct = true; state.done++; state.score += points; state.feedback = message; if (state.target === 1) state.bestBalance = Math.max(state.bestBalance, 0.4); setTimeout(() => { if (state.screen !== 'play') return; const cfg = MODES[state.mode]; if (cfg.total && (Date.now() - state.startedAt) / 1000 >= cfg.total) return finish(); nextQuestion(); render(); }, 700); }
 function back() { clearInterval(state.timer); clearInterval(state.countdownTimer); stopCamera(); state.screen = 'home'; render(); }
 function render() {
+  root.classList.toggle('mobile-layout', isMobileLayout);
   const cfg = MODES[state.mode];
   if (state.screen === 'home') {
-    root.innerHTML = `<header class="top"><div class="brand"><span class="brand-icon">🐾</span><div><b>動物幾隻腳</b><small>一起動一動，開心練體力</small></div></div>${fullscreenButtonMarkup()}<span class="pill">體感訓練版</span></header><main class="home"><section class="hero"><div class="hero-copy"><span class="eyebrow">看題目・做動作・一起玩</span><h1>動物有幾隻腳？<br><em>換你來比一比！</em></h1><p>坐下、站起來，或舉起雙手，用身體猜猜動物的腳數。</p><div class="hero-tags"><span>🪑 坐好</span><span>🦩 單腳</span><span>🐧 站好</span><span>🙌 舉高手</span></div></div><div class="hero-art" aria-hidden="true"><span>🐘</span><span>🐧</span><span>🦩</span><i>🐟</i></div></section><h2 class="section-title">選擇遊戲模式 <small>選好後可看玩法說明</small></h2><section class="mode-grid">${[['training','🌿','自在訓練','不限時間・熟悉動作'],['simple','☀️','簡單挑戰','40 秒・坐下與站立'],['normal','⭐','一般挑戰','30 秒・加入單腳平衡'],['hard','🧠','困難挑戰','30 秒・動作加簡易算術'],['duel','🏁','雙人搶快 PK','兩位玩家輪流搶答'],['coop','🤝','雙人合作湊腳數','一起合作湊到 8 隻腳']].map(([id,icon,title,desc])=>`<button class="mode-card" data-mode="${id}"><span class="mode-icon">${icon}</span><b>${title}</b><small>${desc}</small><span class="card-arrow">開始了解　›</span></button>`).join('')}</section><aside class="safety">💛 <b>安全小提醒</b>　請在穩固椅子旁遊玩；單腳動作可扶著椅背。今天以舒服、安全為主。</aside></main><footer>鏡頭辨識支援單人及雙人模式；也可以使用按鈕模擬動作。</footer>`;
+    root.innerHTML = `<header class="top"><div class="brand"><span class="brand-icon">🐾</span><div><b>動物幾隻腳</b><small>一起動一動，開心練體力</small></div></div>${fullscreenButtonMarkup()}${layoutSwitchMarkup()}<span class="pill">體感訓練版</span></header><main class="home"><section class="hero"><div class="hero-copy"><span class="eyebrow">看題目・做動作・一起玩</span><h1>動物有幾隻腳？<br><em>換你來比一比！</em></h1><p>坐下、站起來，或舉起雙手，用身體猜猜動物的腳數。</p><div class="hero-tags"><span>🪑 坐好</span><span>🦩 單腳</span><span>🐧 站好</span><span>🙌 舉高手</span></div></div><div class="hero-art" aria-hidden="true"><span>🐘</span><span>🐧</span><span>🦩</span><i>🐟</i></div></section><h2 class="section-title">選擇遊戲模式 <small>選好後可看玩法說明</small></h2><section class="mode-grid">${[['training','🌿','自在訓練','不限時間・熟悉動作'],['simple','☀️','簡單挑戰','40 秒・坐下與站立'],['normal','⭐','一般挑戰','30 秒・加入單腳平衡'],['hard','🧠','困難挑戰','30 秒・動作加簡易算術'],['duel','🏁','雙人搶快 PK','兩位玩家輪流搶答'],['coop','🤝','雙人合作湊腳數','一起合作湊到 8 隻腳']].map(([id,icon,title,desc])=>`<button class="mode-card" data-mode="${id}"><span class="mode-icon">${icon}</span><b>${title}</b><small>${desc}</small><span class="card-arrow">開始了解　›</span></button>`).join('')}</section><aside class="safety">💛 <b>安全小提醒</b>　請在穩固椅子旁遊玩；單腳動作可扶著椅背。今天以舒服、安全為主。</aside></main><footer>鏡頭辨識支援單人及雙人模式；也可以使用按鈕模擬動作。</footer>`;
     root.querySelectorAll('[data-mode]').forEach(el => el.onclick = () => chooseMode(el.dataset.mode)); return;
   }
   if (state.screen === 'rules') {
