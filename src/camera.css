@@ -18,7 +18,14 @@
 .camera-backdrop video {
   z-index: 0;
   object-fit: contain;
+  transform: scaleX(-1);
   background: #17221f;
+}
+
+@media (orientation: portrait) {
+  #app.camera-on .camera-backdrop video {
+    object-fit: cover;
+  }
 }
 
 .camera-backdrop canvas {
@@ -40,7 +47,63 @@
 #app.camera-on > .play-page {
   position: relative;
   z-index: 2;
+  margin-top: 4px;
   background: transparent;
+}
+
+#app.camera-on > .countdown-page {
+  position: relative;
+  z-index: 2;
+  background: transparent;
+}
+
+#app.camera-on .play-stats,
+#app.camera-on .feedback {
+  display: none;
+}
+
+#app.camera-on .question-card {
+  position: sticky;
+  top: 8px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(760px, 94%);
+  margin: 8px auto 14px;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, .68);
+}
+
+#app.camera-on .question-card .animal {
+  width: 58px;
+  height: 58px;
+  flex: 0 0 58px;
+  font-size: 38px;
+}
+
+#app.camera-on .question-text .eyebrow {
+  display: none;
+}
+
+#app.camera-on .question-text h1 {
+  margin: 0;
+  font-size: clamp(22px, 2.8vw, 30px);
+  line-height: 1.15;
+}
+
+#app.camera-on .question-text p {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+
+#app.camera-on .question-card .hold-badge {
+  display: none;
+}
+
+#app.camera-on .camera-card.camera-controls-active .camera-button,
+#app.camera-on .camera-card.camera-controls-active #pose-status {
+  display: none;
 }
 
 #app.camera-on .play-stats span,
@@ -56,13 +119,24 @@
 }
 
 #app.camera-on .camera-card.camera-controls-active {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 7;
   display: flex;
   align-items: center;
   gap: 10px;
   width: fit-content;
-  max-width: 100%;
-  margin: 12px auto;
+  max-width: min(360px, 45vw);
+  margin: 0;
   padding: 9px 14px;
+}
+
+#app.camera-on .play-controls {
+  position: fixed;
+  left: 14px;
+  bottom: 14px;
+  z-index: 7;
 }
 
 #app.camera-on .camera-tools {
@@ -108,6 +182,7 @@
 
 .camera-window video {
   object-fit: contain;
+  transform: scaleX(-1);
   background: #25332d;
 }
 
@@ -116,16 +191,50 @@
 }
 
 @media (max-width: 760px) {
-  #app.camera-on .camera-card.camera-controls-active {
-    width: min(96%, 520px);
+  #app.camera-on .question-card {
+    width: calc(100% - 16px);
+    margin: 4px auto 10px;
     padding: 8px 10px;
+    gap: 8px;
+    align-items: center;
+  }
+
+  #app.camera-on .question-card .animal {
+    width: 52px;
+    height: 52px;
+    flex: 0 0 52px;
+    font-size: 34px;
+  }
+
+  #app.camera-on .question-text .eyebrow {
+    display: none;
+  }
+
+  #app.camera-on .question-text h1 {
+    margin: 0;
+    font-size: 21px;
+    line-height: 1.15;
+  }
+
+  #app.camera-on .question-text p {
+    margin: 3px 0 0;
+    font-size: 12px;
+  }
+
+  #app.camera-on .camera-card.camera-controls-active {
+    right: 8px;
+    bottom: 8px;
+    width: fit-content;
+    max-width: 48vw;
+    padding: 6px 8px;
   }
 
   #app.camera-on .camera-tools {
     gap: 6px;
   }
 
-  #app.camera-on .camera-tools #pose-status {
-    font-size: 12px;
+  #app.camera-on .play-controls {
+    left: 8px;
+    bottom: 8px;
   }
 }
