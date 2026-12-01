@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyLandmarks, PoseStabilizer, PostureTracker } from '../src/pose.js';
+import { classifyLandmarks, PoseStabilizer, PostureTracker, PoseVisibilityPrompt } from '../src/pose.js';
 
 function makePose({ hipY = .48, kneeY = .62, leftAnkleY = .92, rightAnkleY = .92, armsUp = false } = {}) {
   const lm = Array.from({ length: 33 }, () => ({ x: .5, y: .5, visibility: 1 }));
@@ -75,4 +75,28 @@ test('sitting score does not require wrists or ankles to be visible', () => {
   const lm = makePose({ hipY: .62, kneeY: .62 });
   for (const i of [15, 16, 27, 28]) lm[i].visibility = 0;
   assert.equal(classifyLandmarks(lm, { posture: 'sitting' }), 0);
+});
+
+test('skeleton visibility prompt waits 1.5 seconds before appearing', () => {
+  const prompt = new PoseVisibilityPrompt();
+  assert.equal(prompt.update(false, 0), false);
+  assert.equal(prompt.update(false, 1499), false);
+  assert.equal(prompt.update(false, 1500), true);
+});
+
+test('skeleton visibility prompt hides on detection and restarts its delay', () => {
+  const prompt = new PoseVisibilityPrompt();
+  assert.equal(prompt.update(false, 0), false);
+  assert.equal(prompt.update(false, 1500), true);
+  assert.equal(prompt.update(true, 1501), false);
+  assert.equal(prompt.update(false, 1600), false);
+  assert.equal(prompt.update(false, 3099), false);
+  assert.equal(prompt.update(false, 3100), true);
+});
+
+test('skeleton visibility prompt reset clears a pending missing interval', () => {
+  const prompt = new PoseVisibilityPrompt();
+  assert.equal(prompt.update(false, 0), false);
+  prompt.reset();
+  assert.equal(prompt.update(false, 2000), false);
 });

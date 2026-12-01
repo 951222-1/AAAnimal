@@ -3,14 +3,14 @@ import './camera.css';
 import './fullscreen.css';
 import './mobile.css';
 import { MODES, POSE_NAMES, POSE_EMOJI, ANIMALS, nextTarget, makeMathQuestion, calculateCoopTotal } from './game.js';
-import { classifyLandmarks, PoseStabilizer, PostureTracker } from './pose.js';
+import { classifyLandmarks, PoseStabilizer, PostureTracker, PoseVisibilityPrompt } from './pose.js';
 import { drawPoseSkeleton, sortPosesForDisplay } from './skeleton.js';
 import { countdownSequence, fullscreenButtonLabel } from './fullscreen.js';
 import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision';
 
 const root = document.querySelector('#app');
 const isMobileLayout = document.body.dataset.layout === 'mobile';
-let state = { screen: 'home', mode: 'training', score: 0, done: 0, target: 0, previous: null, left: 0, right: 0, correct: false, remaining: 0, questionLeft: 0, bestBalance: 0, standUps: 0, lastPose: 0, startedAt: 0, answer: null, questionCount: 0, timer: null, countdownTimer: null, countdownValues: [], countdown: 0, fullscreenActive: false, fullscreenNotice: '', feedback: '', stream: null, poseLandmarker: null, cameraActive: false, cameraLoading: false, cameraError: '', cameraRequestVersion: 0, simulation: false, showSkeleton: true, lastLandmarks: [], stabilizers: [new PoseStabilizer(400), new PoseStabilizer(400)], coopStabilizer: new PoseStabilizer(500), postureTrackers: [new PostureTracker(), new PostureTracker()], lastVideoTime: -1, balanceSince: null, coopSeen: [false, false] };
+let state = { screen: 'home', mode: 'training', score: 0, done: 0, target: 0, previous: null, left: 0, right: 0, correct: false, remaining: 0, questionLeft: 0, bestBalance: 0, standUps: 0, lastPose: 0, startedAt: 0, answer: null, questionCount: 0, timer: null, countdownTimer: null, countdownValues: [], countdown: 0, fullscreenActive: false, fullscreenNotice: '', feedback: '', stream: null, poseLandmarker: null, cameraActive: false, cameraLoading: false, cameraError: '', cameraRequestVersion: 0, poseVisibilityPrompt: new PoseVisibilityPrompt(), showPoseAlert: false, simulation: false, showSkeleton: true, lastLandmarks: [], stabilizers: [new PoseStabilizer(400), new PoseStabilizer(400)], coopStabilizer: new PoseStabilizer(500), postureTrackers: [new PostureTracker(), new PostureTracker()], lastVideoTime: -1, balanceSince: null, coopSeen: [false, false] };
 const choices = [0, 1, 2, 4];
 root.addEventListener('click', event => {
   if (event.target.closest?.('[data-fullscreen-toggle]')) toggleFullscreen();
@@ -58,6 +58,7 @@ function startGame() {
   state.screen = 'countdown'; state.startedAt = 0; state.remaining = 0; state.feedback = '';
   state.simulation = false; state.fullscreenNotice = ''; state.countdownValues = []; state.countdown = 0;
   state.stabilizers.forEach(s => s.reset()); state.coopStabilizer.reset(); state.postureTrackers.forEach(t => t.reset());
+  state.poseVisibilityPrompt.reset(); state.showPoseAlert = false;
   nextQuestion(true);
   let fullscreenRequest;
   try {
@@ -164,6 +165,13 @@ function detectLoop() {
     state.lastLandmarks = result.landmarks || [];
     renderSkeletonOverlay(state.lastLandmarks, video);
     const poses = sortPosesForDisplay(state.lastLandmarks.map(lm => ({ lm, center: (lm[23]?.x + lm[24]?.x) / 2 })), true);
+    const requiredPoseCount = state.mode === 'duel' || state.mode === 'coop' ? 2 : 1;
+    const shouldShowPoseAlert = state.poseVisibilityPrompt.update(poses.length >= requiredPoseCount, performance.now());
+    if (shouldShowPoseAlert !== state.showPoseAlert) {
+      state.showPoseAlert = shouldShowPoseAlert;
+      const alert = root.querySelector('#pose-alert');
+      if (alert) alert.hidden = !state.showPoseAlert;
+    }
     if (poses.length) {
       const now = performance.now();
       const selectedPoses = poses.slice(0, 2);
@@ -204,6 +212,7 @@ function stopCamera() {
   state.poseLandmarker?.close?.();
   state.poseLandmarker = null;
   state.stream = null; state.cameraActive = false; state.cameraLoading = false; state.lastVideoTime = -1;
+  state.poseVisibilityPrompt.reset(); state.showPoseAlert = false;
 }
 function updateLiveUi() {
   const cfg = MODES[state.mode];
@@ -263,6 +272,7 @@ function render() {
   root.classList.toggle('camera-on', state.fullscreenActive && state.cameraActive);
   const cfg = MODES[state.mode];
   const { cameraLayer, cameraPanel } = cameraMarkup();
+  const poseAlert = `<aside id="pose-alert" class="pose-alert" role="status" aria-live="polite" aria-atomic="true" ${state.showPoseAlert ? '' : 'hidden'}><span class="pose-alert-icon" aria-hidden="true">📷</span><div><strong>鏡頭還沒偵測到骨架</strong><p>請面向鏡頭，讓頭、肩膀和髖部入鏡；單腳題盡量全身入鏡，雙人模式請兩位都入鏡。</p></div></aside>`;
   if (state.screen === 'home') {
     root.innerHTML = `<header class="top"><div class="brand"><span class="brand-icon">🐾</span><div><b>動物幾隻腳</b><small>一起動一動，開心練體力</small></div></div>${layoutSwitchMarkup()}<span class="pill">體感訓練版</span></header><main class="home"><section class="hero"><div class="hero-copy"><span class="eyebrow">看題目・做動作・一起玩</span><h1>動物有幾隻腳？<br><em>換你來比一比！</em></h1><p>坐下、站起來，或舉起雙手，用身體猜猜動物的腳數。</p><div class="hero-tags"><span>🪑 坐好</span><span>🦩 單腳</span><span>🐧 站好</span><span>🙌 舉高手</span></div></div><div class="hero-art" aria-hidden="true"><span>🐘</span><span>🐧</span><span>🦩</span><i>🐟</i></div></section><h2 class="section-title">選擇遊戲模式 <small>選好後可看玩法說明</small></h2><section class="mode-grid">${[['training','🌿','自在訓練','不限時間・熟悉動作'],['simple','☀️','簡單挑戰','40 秒・坐下與站立'],['normal','⭐','一般挑戰','30 秒・加入單腳平衡'],['hard','🧠','困難挑戰','30 秒・動作加簡易算術'],['duel','🏁','雙人搶快 PK','兩位玩家輪流搶答'],['coop','🤝','雙人合作湊腳數','一起合作湊到 8 隻腳']].map(([id,icon,title,desc])=>`<button class="mode-card" data-mode="${id}"><span class="mode-icon">${icon}</span><b>${title}</b><small>${desc}</small><span class="card-arrow">開始了解　›</span></button>`).join('')}</section><aside class="safety">💛 <b>安全小提醒</b>　請在穩固椅子旁遊玩；單腳動作可扶著椅背。今天以舒服、安全為主。</aside></main><footer>鏡頭辨識支援單人及雙人模式；也可以使用按鈕模擬動作。</footer>`;
     root.querySelectorAll('[data-mode]').forEach(el => el.onclick = () => chooseMode(el.dataset.mode)); return;
@@ -286,7 +296,7 @@ function render() {
     const sim = (player='left') => `<div class="sim-player"><b>${player==='left'?'左邊玩家':'右邊玩家'}</b><div class="pose-buttons">${choices.map(n=>`<button class="pose-button ${((player==='left'?state.left:state.right)===n)?'selected':''}" data-player="${player}" data-pose="${n}"><span>${POSE_EMOJI[n]}</span><small>${POSE_NAMES[n]}</small></button>`).join('')}</div></div>`;
 
     const simControls = (state.simulation || !state.cameraActive) ? (state.mode === 'duel' ? `<div class="players-grid">${sim('left')}${sim('right')}</div>` : cooperation ? `<div class="players-grid">${sim('left')}${sim('right')}</div>` : `<section class="sim-player single"><b>選一個動作模擬作答</b><div class="pose-buttons">${choices.map(n=>`<button class="pose-button ${state.left===n?'selected':''}" data-player="left" data-pose="${n}"><span>${POSE_EMOJI[n]}</span><small>${POSE_NAMES[n]}</small></button>`).join('')}</div></section>`) : '';
-    root.innerHTML = `<header class="top"><button class="text-button" id="exit">‹ 離開</button><div class="brand"><span class="brand-icon">🐾</span><div><b>${cfg.title}</b><small class="question-count">第 ${state.questionCount} 題</small></div></div><span class="pill timer">⏱ ${timerText}</span>${fullscreenButtonMarkup()}</header>${cameraLayer}<main class="play-page"><section class="play-stats"><span>⭐ 得分　<strong>${state.score}</strong></span><span>✅ 答對　<strong>${state.done}</strong></span>${cfg.perQuestion?`<span>本題　<strong>${Math.ceil(state.questionLeft)} 秒</strong></span>`:''}</section><section class="question-card"><div class="animal">${ANIMALS[state.target]?.[0] ?? '🐙'}</div><div class="question-text"><span class="eyebrow">請做出對應動作</span><h1>${prompt}</h1><p>${cooperation ? '兩位玩家合計要剛好湊到：' : '題目腳數'} <b class="target-number">${state.target} 隻腳</b></p></div><div class="hold-badge">${state.correct?'完成！':'鏡頭辨識穩定維持 0.4 秒即可判定'}</div></section>${cameraPanel}${cooperation?`<div class="coop-score"><span>左玩家 <b>${state.left}</b></span><strong>＋</strong><span>右玩家 <b>${state.right}</b></span><strong>＝</strong><span>合計 <b>${calculateCoopTotal(state.left,state.right)}</b></span></div>`:''}${simControls}<div class="feedback ${state.correct?'good':''}">${state.feedback || '準備好就選擇一個動作吧！'}</div><div class="play-controls"><button class="soft-button" id="skip">⏭ 跳過這題</button><button class="soft-button" id="finish">結束遊戲</button></div></main>`;
+    root.innerHTML = `<header class="top"><button class="text-button" id="exit">‹ 離開</button><div class="brand"><span class="brand-icon">🐾</span><div><b>${cfg.title}</b><small class="question-count">第 ${state.questionCount} 題</small></div></div><span class="pill timer">⏱ ${timerText}</span>${fullscreenButtonMarkup()}</header>${cameraLayer}<main class="play-page"><section class="play-stats"><span>⭐ 得分　<strong>${state.score}</strong></span><span>✅ 答對　<strong>${state.done}</strong></span>${cfg.perQuestion?`<span>本題　<strong>${Math.ceil(state.questionLeft)} 秒</strong></span>`:''}</section><section class="question-card"><div class="animal">${ANIMALS[state.target]?.[0] ?? '🐙'}</div><div class="question-text"><span class="eyebrow">請做出對應動作</span><h1>${prompt}</h1><p>${cooperation ? '兩位玩家合計要剛好湊到：' : '題目腳數'} <b class="target-number">${state.target} 隻腳</b></p></div><div class="hold-badge">${state.correct?'完成！':'鏡頭辨識穩定維持 0.4 秒即可判定'}</div></section>${poseAlert}${cameraPanel}${cooperation?`<div class="coop-score"><span>左玩家 <b>${state.left}</b></span><strong>＋</strong><span>右玩家 <b>${state.right}</b></span><strong>＝</strong><span>合計 <b>${calculateCoopTotal(state.left,state.right)}</b></span></div>`:''}${simControls}<div class="feedback ${state.correct?'good':''}">${state.feedback || '準備好就選擇一個動作吧！'}</div><div class="play-controls"><button class="soft-button" id="skip">⏭ 跳過這題</button><button class="soft-button" id="finish">結束遊戲</button></div></main>`;
     root.querySelector('#exit').onclick = back; root.querySelector('#skip').onclick = () => { nextQuestion(); render(); }; root.querySelector('#finish').onclick = finish;
     root.querySelector('#enable-camera').onclick = () => enableCamera();
     const simulatorToggle = root.querySelector('#toggle-sim'); if (simulatorToggle) simulatorToggle.onclick = () => { state.simulation = !state.simulation; render(); };

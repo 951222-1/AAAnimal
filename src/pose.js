@@ -34,6 +34,26 @@ function postureFromRatio(ratio, seatedThreshold = SEATED_ENTER_RATIO, standingT
   return 'transition';
 }
 
+export class PoseVisibilityPrompt {
+  constructor(delayMs = 1500) {
+    this.delayMs = delayMs;
+    this.missingSince = null;
+  }
+
+  reset() {
+    this.missingSince = null;
+  }
+
+  update(hasPose, timestamp = performance.now()) {
+    if (hasPose) {
+      this.missingSince = null;
+      return false;
+    }
+    this.missingSince ??= timestamp;
+    return timestamp - this.missingSince >= this.delayMs;
+  }
+}
+
 export class PostureTracker {
   constructor({
     dropoutGraceMs = DEFAULT_DROPOUT_GRACE_MS,
