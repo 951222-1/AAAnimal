@@ -72,7 +72,8 @@
   width: min(760px, 94%);
   margin: 8px auto 14px;
   padding: 10px 14px;
-  background: rgba(255, 255, 255, .68);
+  border-color: rgba(224, 232, 218, .78);
+  background: #fff;
 }
 
 #app.camera-on .question-card .animal {
@@ -107,7 +108,6 @@
 }
 
 #app.camera-on .play-stats span,
-#app.camera-on .question-card,
 #app.camera-on .sim-player,
 #app.camera-on .coop-score span,
 #app.camera-on .feedback,
